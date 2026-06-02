@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/* ── CSS Custom Properties ── */
+:root {
+  --bg-root: #0a0a0c;
+  --bg-surface: #0f0f12;
+  --bg-elevated: #141418;
+  --bg-input: #0c0c10;
+  --border-color: #222228;
+  --border-hover: #3a3a42;
+  --text-primary: #e0e0e0;
+  --text-dim: #888888;
+  --text-muted: #555555;
+  --neon: #00e676;
+  --neon-soft: rgba(0, 230, 118, 0.06);
+  --neon-glow: 0 0 20px rgba(0, 230, 118, 0.15);
+  --cyan-accent: #00e5ff;
+  --purple-accent: #b388ff;
+}
+
+[data-theme="light"] {
+  --bg-root: #f8f8fa;
+  --bg-surface: #fdfdfd;
+  --bg-elevated: #ffffff;
+  --bg-input: #fafafa;
+  --border-color: #e0e0e0;
+  --border-hover: #c0c0c0;
+  --text-primary: #1a1a1a;
+  --text-dim: #666666;
+  --text-muted: #999999;
+  --neon: #1b5e20;
+  --neon-soft: rgba(27, 94, 32, 0.04);
+  --cyan-accent: #006064;
+  --purple-accent: #6a1b9a;
+}
+
+/* ── Tailwind v4 Theme Extension ── */
+@theme inline {
+  --color-root: var(--bg-root);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-input: var(--bg-input);
+  --color-border: var(--border-color);
+  --color-border-hover: var(--border-hover);
+  --color-text-primary: var(--text-primary);
+  --color-text-dim: var(--text-dim);
+  --color-text-muted: var(--text-muted);
+  --color-neon: var(--neon);
+  --color-cyan-accent: var(--cyan-accent);
+  --color-purple-accent: var(--purple-accent);
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', 'Consolas', monospace;
+}
+
+/* ── Dark Mode Variant ── */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ── Base Styles ── */
+@layer base {
+  * { box-sizing: border-box; }
+  html { font-size: 15px; }
+  body {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    background: var(--bg-root);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Scanline overlay in dark mode */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    opacity: 0.03;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px
+    );
+  }
+  [data-theme="light"] body::after { opacity: 0; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-root); }
+  ::-webkit-scrollbar-thumb { background: var(--border-color); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+}
+
+/* ── Reusable Component Classes ── */
+@layer components {
+  /* Card */
+  .card-nb {
+    background: var(--bg-elevated);
+    border: 2px solid var(--border-color);
+    padding: 1.2rem;
+    position: relative;
+    transition: border-color 0.2s ease;
+  }
+  .card-nb:hover { border-color: var(--neon); }
+  .card-nb::before {
+    content: '';
+    position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+  }
+
+  /* Card accent colors (set via inline style or Tailwind utilities on the before element) */
+  .card-summary::before { background: var(--neon); }
+  .card-supplement::before { background: var(--cyan-accent); }
+  .card-quiz::before { background: var(--purple-accent); }
+
+  /* Button base */
+  .btn-nb {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    padding: 0.65rem 1rem; font-size: 0.8rem; font-weight: 700;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    border: 2px solid var(--border-color); cursor: pointer;
+    transition: all 0.2s ease; background: transparent; color: var(--text-primary);
+  }
+  .btn-nb:hover { border-color: var(--text-primary); background: var(--bg-elevated); }
+  .btn-nb-primary {
+    background: var(--neon); color: #000; border-color: var(--neon); font-weight: 700;
+  }
+  .btn-nb-primary:hover { box-shadow: var(--neon-glow); transform: translateY(-1px); }
+  .btn-nb-ghost { border-color: transparent; color: var(--text-dim); }
+  .btn-nb-ghost:hover { color: var(--text-primary); background: var(--bg-elevated); border-color: transparent; }
+
+  /* Monospace label */
+  .label-nb {
+    font-family: 'Source Code Pro', 'Consolas', monospace;
+    font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+}
+
+/* ── Google Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap');
