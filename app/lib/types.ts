@@ -31,6 +31,7 @@ export interface Settings {
   deepseekApiKey: string;
   ocrProvider: "baidu" | "tencent";
   ocrApiKey: string;
+  ocrSecretKey: string;
   theme: "dark" | "light";
 }
 

@@ -73,7 +73,19 @@ export default function SettingsModal({ open, settings: initial, onClose, onSave
             type="password"
             value={form.ocrApiKey}
             onChange={(e) => setForm({ ...form, ocrApiKey: e.target.value })}
-            placeholder="OCR API Key..."
+            placeholder="Baidu OCR API Key..."
+            className="w-full p-2.5 bg-input border-2 border-border font-mono text-sm text-text-primary outline-none focus:border-neon transition-colors placeholder:text-text-muted"
+          />
+        </div>
+
+        {/* OCR Secret Key (Baidu) */}
+        <div className="mb-5">
+          <label className="label-nb block mb-1.5">OCR Secret Key</label>
+          <input
+            type="password"
+            value={form.ocrSecretKey}
+            onChange={(e) => setForm({ ...form, ocrSecretKey: e.target.value })}
+            placeholder="Baidu OCR Secret Key..."
             className="w-full p-2.5 bg-input border-2 border-border font-mono text-sm text-text-primary outline-none focus:border-neon transition-colors placeholder:text-text-muted"
           />
         </div>

@@ -16,6 +16,7 @@ export default function NotePanel({
   onSummarize,
   onQuiz,
   onSave,
+  ocrBusy,
 }: {
   content: string;
   onContentChange: (v: string) => void;
@@ -26,6 +27,7 @@ export default function NotePanel({
   onSummarize: () => void;
   onQuiz: () => void;
   onSave: () => void;
+  ocrBusy?: Set<string>;
 }) {
   const today = new Date();
   const dateStr = today
@@ -42,7 +44,7 @@ export default function NotePanel({
 
       <MarkdownEditor value={content} onChange={onContentChange} />
 
-      <ImageUploader images={images} onAdd={onAddImage} onRemove={onRemoveImage} />
+      <ImageUploader images={images} onAdd={onAddImage} onRemove={onRemoveImage} ocrBusy={ocrBusy} />
 
       <ActionButtons mode={mode} onSummarize={onSummarize} onQuiz={onQuiz} onSave={onSave} />
     </div>

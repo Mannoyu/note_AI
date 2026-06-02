@@ -6,12 +6,13 @@ import SettingsModal from "./components/SettingsModal";
 import NotePanel from "./components/editor/NotePanel";
 import ResultPanel from "./components/result/ResultPanel";
 import { ImageItem, Settings, AIMode, QuizItem } from "./lib/types";
-import { MOCK_SUMMARY, MOCK_SUPPLEMENT, MOCK_QUIZ } from "./lib/mock-data";
+import { saveNote } from "./lib/db";
 
 const DEFAULT_SETTINGS: Settings = {
-  deepseekApiKey: "",
+  deepseekApiKey: process.env.NEXT_PUBLIC_DEEPSEEK_API_KEY || "",
   ocrProvider: "baidu",
-  ocrApiKey: "",
+  ocrApiKey: process.env.NEXT_PUBLIC_BAIDU_OCR_API_KEY || "",
+  ocrSecretKey: process.env.NEXT_PUBLIC_BAIDU_OCR_SECRET_KEY || "",
   theme: "dark",
 };
 
@@ -25,29 +26,113 @@ export default function HomePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
-  function handleSummarize() {
+  const [error, setError] = useState("");
+  const [ocrBusy, setOcrBusy] = useState<Set<string>>(new Set());
+
+  async function handleAddImage(img: ImageItem) {
+    const newImages = [...images, img];
+    setImages(newImages);
+
+    // Auto OCR
+    setOcrBusy((prev) => new Set(prev).add(img.id));
+    try {
+      const res = await fetch("/api/ocr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: img.dataUrl }),
+      });
+      const data = await res.json();
+      setImages((prev) =>
+        prev.map((i) => (i.id === img.id ? { ...i, ocrText: data.text || (res.ok ? "" : `OCR 失败: ${data.error}`) } : i))
+      );
+    } catch {
+      setImages((prev) =>
+        prev.map((i) => (i.id === img.id ? { ...i, ocrText: "OCR 请求失败" } : i))
+      );
+    } finally {
+      setOcrBusy((prev) => {
+        const next = new Set(prev);
+        next.delete(img.id);
+        return next;
+      });
+    }
+  }
+
+  async function handleSummarize() {
+    if (!content.trim() && images.length === 0) {
+      setError("请先输入笔记内容或上传图片");
+      return;
+    }
+    setError("");
     setMode("summarizing");
-    // Mock: simulate 1.5s delay then show mock data
-    setTimeout(() => {
-      setSummary(MOCK_SUMMARY);
-      setSupplement(MOCK_SUPPLEMENT);
+    try {
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, images }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "请求失败");
+      setSummary(data.summary);
+      setSupplement(data.supplement);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "AI 总结失败");
+    } finally {
       setMode("idle");
-    }, 1500);
+    }
   }
 
-  function handleQuiz() {
+  async function handleQuiz() {
+    if (!content.trim() && images.length === 0) {
+      setError("请先输入笔记内容或上传图片");
+      return;
+    }
+    setError("");
     setMode("quiz");
-    setTimeout(() => {
-      setQuiz(MOCK_QUIZ);
+    try {
+      const res = await fetch("/api/quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, summary }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "请求失败");
+      setQuiz(data.quiz);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "AI 出题失败");
+    } finally {
       setMode("idle");
-    }, 1200);
+    }
   }
 
-  function handleSave() {
+  async function handleSave() {
+    if (!content.trim() && images.length === 0) {
+      setError("没有内容可保存");
+      return;
+    }
+    setError("");
     setMode("saving");
-    setTimeout(() => {
+    try {
+      const title = content.trim().split("\n")[0].replace(/^#+\s*/, "").slice(0, 80) || "Untitled";
+      const now = Date.now();
+      await saveNote({
+        id: crypto.randomUUID(),
+        title,
+        content,
+        images,
+        summary,
+        supplement,
+        quiz,
+        createdAt: now,
+        updatedAt: now,
+      });
+      // Toast stays for 1.5s
+      await new Promise((r) => setTimeout(r, 1500));
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "保存失败");
+    } finally {
       setMode("idle");
-    }, 500);
+    }
   }
 
   function handleSaveSettings(s: Settings) {
@@ -72,18 +157,19 @@ export default function HomePage() {
             content={content}
             onContentChange={setContent}
             images={images}
-            onAddImage={(img) => setImages([...images, img])}
+            onAddImage={handleAddImage}
             onRemoveImage={(id) => setImages(images.filter((i) => i.id !== id))}
             mode={mode}
             onSummarize={handleSummarize}
             onQuiz={handleQuiz}
             onSave={handleSave}
+            ocrBusy={ocrBusy}
           />
         </div>
 
         {/* Right panel */}
         <div className="flex-1 p-6 overflow-y-auto bg-root">
-          <ResultPanel mode={mode} summary={summary} supplement={supplement} quiz={quiz} />
+          <ResultPanel mode={mode} summary={summary} supplement={supplement} quiz={quiz} error={error} />
         </div>
       </div>
 

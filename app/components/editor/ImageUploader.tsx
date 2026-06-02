@@ -9,10 +9,12 @@ export default function ImageUploader({
   images,
   onAdd,
   onRemove,
+  ocrBusy,
 }: {
   images: ImageItem[];
   onAdd: (img: ImageItem) => void;
   onRemove: (id: string) => void;
+  ocrBusy?: Set<string>;
 }) {
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -62,21 +64,41 @@ export default function ImageUploader({
 
       {images.length > 0 && (
         <div className="flex gap-2 flex-wrap mt-2">
-          {images.map((img) => (
-            <div key={img.id} className="relative w-[60px] h-[60px] border-2 border-border bg-elevated flex items-center justify-center group">
-              {img.dataUrl ? (
-                <img src={img.dataUrl} alt={img.name} className="w-full h-full object-cover" />
-              ) : (
-                <IconFileImage className="text-text-muted" size={22} />
-              )}
-              <button
-                onClick={(e) => { e.stopPropagation(); onRemove(img.id); }}
-                className="absolute top-0 right-0 w-5 h-5 bg-root border-l border-b border-border text-text-dim flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-[#ff1744] hover:text-white hover:border-[#ff1744]"
+          {images.map((img) => {
+            const isOcrBusy = ocrBusy?.has(img.id);
+            const hasOcr = img.ocrText && !img.ocrText.startsWith("OCR");
+            return (
+              <div
+                key={img.id}
+                className={`relative w-[60px] h-[60px] border-2 bg-elevated flex items-center justify-center group ${
+                  isOcrBusy ? "border-neon animate-pulse" : hasOcr ? "border-neon" : "border-border"
+                }`}
+                title={img.ocrText || (isOcrBusy ? "识别中..." : "未识别")}
               >
-                <IconX size={12} />
-              </button>
-            </div>
-          ))}
+                {img.dataUrl ? (
+                  <img src={img.dataUrl} alt={img.name} className="w-full h-full object-cover" />
+                ) : (
+                  <IconFileImage className="text-text-muted" size={22} />
+                )}
+                {isOcrBusy && (
+                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                    <span className="font-mono text-[10px] text-neon animate-pulse">OCR</span>
+                  </div>
+                )}
+                {hasOcr && (
+                  <div className="absolute bottom-0 left-0 right-0 bg-neon text-black font-mono text-[8px] text-center leading-none py-0.5">
+                    ✓
+                  </div>
+                )}
+                <button
+                  onClick={(e) => { e.stopPropagation(); onRemove(img.id); }}
+                  className="absolute top-0 right-0 w-5 h-5 bg-root border-l border-b border-border text-text-dim flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer hover:bg-[#ff1744] hover:text-white hover:border-[#ff1744]"
+                >
+                  <IconX size={12} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

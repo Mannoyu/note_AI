@@ -8,7 +8,9 @@
       "Read(//c/Users/123/Desktop/**)",
       "Bash(npx create-next-app@latest notebook-temp --typescript --tailwind --eslint --app --src-dir=false --import-alias=\"@/*\" --no-turbopack --yes)",
       "Bash(cp .gitignore AGENTS.md README.md eslint.config.mjs next-env.d.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json \"c:/Users/123/Desktop/Notebook/\")",
-      "Bash(cp -r app public \"c:/Users/123/Desktop/Notebook/\")"
+      "Bash(cp -r app public \"c:/Users/123/Desktop/Notebook/\")",
+      "Bash(taskkill /PID 66056 /F)",
+      "Bash(cmd //c \"taskkill /PID 66056 /F\")"
     ]
   }
 }

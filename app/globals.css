@@ -48,8 +48,8 @@
   --color-neon: var(--neon);
   --color-cyan-accent: var(--cyan-accent);
   --color-purple-accent: var(--purple-accent);
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-mono: 'Source Code Pro', 'Consolas', monospace;
+  --font-display: var(--font-display), system-ui, sans-serif;
+  --font-mono: var(--font-mono), 'Consolas', monospace;
 }
 
 /* ── Dark Mode Variant ── */
@@ -60,7 +60,7 @@
   * { box-sizing: border-box; }
   html { font-size: 15px; }
   body {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-family: var(--font-display), system-ui, sans-serif;
     background: var(--bg-root);
     color: var(--text-primary);
     min-height: 100vh;
@@ -109,7 +109,7 @@
   .btn-nb {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
     padding: 0.65rem 1rem; font-size: 0.8rem; font-weight: 700;
-    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-family: var(--font-display), system-ui, sans-serif;
     letter-spacing: 0.04em; text-transform: uppercase;
     border: 2px solid var(--border-color); cursor: pointer;
     transition: all 0.2s ease; background: transparent; color: var(--text-primary);
@@ -124,7 +124,7 @@
 
   /* Monospace label */
   .label-nb {
-    font-family: 'Source Code Pro', 'Consolas', monospace;
+    font-family: var(--font-mono), 'Consolas', monospace;
     font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
     letter-spacing: 0.1em; text-transform: uppercase;
   }

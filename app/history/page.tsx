@@ -1,19 +1,20 @@
 // app/history/page.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "@/app/components/Navbar";
 import SettingsModal from "@/app/components/SettingsModal";
 import SearchBar from "@/app/components/history/SearchBar";
 import NoteList from "@/app/components/history/NoteList";
 import ConfirmDialog from "@/app/components/shared/ConfirmDialog";
 import { Note, Settings } from "@/app/lib/types";
-import { MOCK_HISTORY_NOTES } from "@/app/lib/mock-data";
+import { getAllNotes, deleteNote } from "@/app/lib/db";
 
 const DEFAULT_SETTINGS: Settings = {
-  deepseekApiKey: "",
+  deepseekApiKey: process.env.NEXT_PUBLIC_DEEPSEEK_API_KEY || "",
   ocrProvider: "baidu",
-  ocrApiKey: "",
+  ocrApiKey: process.env.NEXT_PUBLIC_BAIDU_OCR_API_KEY || "",
+  ocrSecretKey: process.env.NEXT_PUBLIC_BAIDU_OCR_SECRET_KEY || "",
   theme: "dark",
 };
 
@@ -23,12 +24,24 @@ export default function HistoryPage() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Note | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
 
-  const filtered = MOCK_HISTORY_NOTES.filter(
+  useEffect(() => {
+    getAllNotes().then((list) => setNotes(list.sort((a, b) => b.createdAt - a.createdAt)));
+  }, []);
+
+  const filtered = notes.filter(
     (n) =>
       n.title.toLowerCase().includes(search.toLowerCase()) ||
       n.content.toLowerCase().includes(search.toLowerCase())
   );
+
+  async function handleDelete(note: Note) {
+    await deleteNote(note.id);
+    setNotes((prev) => prev.filter((n) => n.id !== note.id));
+    setDeleteTarget(null);
+    setSelectedNote(null);
+  }
 
   return (
     <>
@@ -128,10 +141,7 @@ export default function HistoryPage() {
           open={!!deleteTarget}
           title="DELETE NOTE"
           message="This action cannot be undone. Delete this note permanently?"
-          onConfirm={() => {
-            setDeleteTarget(null);
-            setSelectedNote(null);
-          }}
+          onConfirm={() => handleDelete(deleteTarget!)}
           onCancel={() => setDeleteTarget(null)}
         />
       </div>
