@@ -25,7 +25,7 @@ export default function Navbar({ onOpenSettings }: { onOpenSettings: () => void 
           <IconLogo className="text-neon" />
           NOTES_AI
         </Link>
-        <div className="flex gap-0">
+        <div className="hidden md:flex gap-0">
           {links.map(({ href, label }) => (
             <Link
               key={href}
