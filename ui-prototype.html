@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>笔记助手 — NoteAssistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-root: #1d1b18;
+    --bg-surface: #262420;
+    --bg-elevated: #2e2b26;
+    --bg-input: #211f1b;
+    --border: #3a3730;
+    --border-hover: #524d43;
+    --text-primary: #e8e4db;
+    --text-secondary: #a09b90;
+    --text-muted: #6b6660;
+    --accent: #d4a853;
+    --accent-glow: rgba(212, 168, 83, 0.15);
+    --accent-soft: rgba(212, 168, 83, 0.08);
+    --green: #7eb896;
+    --green-soft: rgba(126, 184, 150, 0.10);
+    --red: #c47a6b;
+    --blue: #7b9ec7;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --font-serif: 'Noto Serif SC', 'Georgia', 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+    --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  [data-theme="light"] {
+    --bg-root: #f5f1ea;
+    --bg-surface: #fefcf7;
+    --bg-elevated: #fffdf9;
+    --bg-input: #faf7f0;
+    --border: #e5ded2;
+    --border-hover: #d4cbb8;
+    --text-primary: #2d2a24;
+    --text-secondary: #6b6560;
+    --text-muted: #a09890;
+    --accent: #b8860b;
+    --accent-glow: rgba(184, 134, 11, 0.08);
+    --accent-soft: rgba(184, 134, 11, 0.04);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { font-size: 15px; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-root);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  /* ── Navbar ── */
+  .navbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 56px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-left { display: flex; align-items: center; gap: 2rem; }
+  .logo {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700;
+    color: var(--text-primary); letter-spacing: 0.01em;
+    text-decoration: none;
+  }
+  .logo-icon { font-size: 1.4rem; }
+  .nav-links { display: flex; gap: 0.25rem; }
+  .nav-link {
+    padding: 0.4rem 0.9rem; border-radius: var(--radius-sm);
+    font-size: 0.88rem; font-weight: 500; color: var(--text-secondary);
+    text-decoration: none; transition: var(--transition);
+  }
+  .nav-link:hover { color: var(--text-primary); background: var(--accent-soft); }
+  .nav-link.active { color: var(--accent); background: var(--accent-soft); }
+  .nav-right { display: flex; align-items: center; gap: 0.5rem; }
+  .btn-icon {
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; transition: var(--transition);
+  }
+  .btn-icon:hover { color: var(--text-primary); border-color: var(--border-hover); background: var(--bg-elevated); }
+
+  /* ── Main Layout ── */
+  .main-container {
+    display: flex; height: calc(100vh - 56px);
+    max-width: 1440px; margin: 0 auto;
+  }
+  .panel {
+    flex: 1; padding: 1.5rem; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 1.25rem;
+  }
+  .panel-left { border-right: 1px solid var(--border); }
+  .panel-right { background: var(--bg-root); }
+
+  /* ── Date ── */
+  .date-display {
+    font-family: var(--font-serif); font-size: 0.85rem;
+    color: var(--text-muted); letter-spacing: 0.03em;
+  }
+
+  /* ── Editor ── */
+  .editor-wrapper { flex: 1; display: flex; flex-direction: column; }
+  .editor-label {
+    font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem;
+  }
+  .editor {
+    flex: 1; min-height: 260px; padding: 1rem;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius); resize: none;
+    font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.75;
+    color: var(--text-primary); outline: none;
+    transition: border-color var(--transition);
+  }
+  .editor:focus { border-color: var(--accent); }
+  .editor::placeholder { color: var(--text-muted); }
+
+  /* ── Image Upload ── */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius); padding: 1.5rem;
+    text-align: center; cursor: pointer;
+    transition: var(--transition); background: var(--bg-input);
+  }
+  .upload-zone:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .upload-icon { font-size: 1.8rem; margin-bottom: 0.3rem; }
+  .upload-text { font-size: 0.85rem; color: var(--text-secondary); }
+  .upload-hint { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+  .image-thumbs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .image-thumb {
+    width: 64px; height: 64px; border-radius: var(--radius-sm);
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; position: relative; overflow: hidden;
+  }
+  .image-thumb .remove {
+    position: absolute; top: 2px; right: 2px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(0,0,0,0.6); color: #fff; border: none;
+    font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .image-thumb:hover .remove { opacity: 1; }
+
+  /* ── Action Buttons ── */
+  .action-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .btn {
+    padding: 0.6rem 1.2rem; border-radius: var(--radius-sm);
+    font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    border: 1px solid transparent; transition: var(--transition);
+    display: flex; align-items: center; gap: 0.4rem;
+    font-family: var(--font-sans);
+  }
+  .btn-primary { background: var(--accent); color: #1d1b18; border-color: var(--accent); }
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 16px var(--accent-glow); }
+  .btn-secondary { background: transparent; color: var(--text-primary); border-color: var(--border); }
+  .btn-secondary:hover { border-color: var(--border-hover); background: var(--bg-elevated); }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border-color: transparent; }
+  .btn-ghost:hover { color: var(--text-primary); background: var(--bg-elevated); }
+
+  /* ── Result Cards ── */
+  .result-header {
+    font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+  .result-header::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .card {
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    transition: var(--transition);
+  }
+  .card-summary { border-left: 3px solid var(--accent); }
+  .card-supplement { border-left: 3px solid var(--blue); }
+  .card-quiz { border-left: 3px solid var(--green); }
+  .card h3 {
+    font-family: var(--font-serif); font-size: 1rem; font-weight: 600;
+    margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;
+  }
+  .card h3 .icon { font-size: 1.2rem; }
+  .card p, .card li { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.7; }
+
+  /* Quiz items */
+  .quiz-item {
+    padding: 0.8rem 0; border-bottom: 1px solid var(--border);
+  }
+  .quiz-item:last-child { border-bottom: none; }
+  .quiz-q {
+    font-weight: 600; color: var(--text-primary); font-size: 0.88rem;
+    margin-bottom: 0.4rem;
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 0.2rem; }
+  .quiz-opt {
+    font-size: 0.82rem; color: var(--text-secondary); padding: 0.25rem 0.5rem;
+    border-radius: 4px; transition: var(--transition);
+  }
+  .quiz-opt.correct { color: var(--green); background: var(--green-soft); font-weight: 500; }
+  .quiz-answer {
+    margin-top: 0.4rem; font-size: 0.82rem; color: var(--green);
+    font-weight: 500; padding: 0.3rem 0.5rem; background: var(--green-soft);
+    border-radius: 4px; display: inline-block;
+  }
+
+  /* Empty state */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; gap: 0.5rem;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 3rem; opacity: 0.5; margin-bottom: 0.3rem; }
+  .empty-title { font-family: var(--font-serif); font-size: 1.1rem; color: var(--text-secondary); }
+  .empty-desc { font-size: 0.85rem; max-width: 280px; }
+
+  /* Section divider */
+  .section-label {
+    font-size: 0.7rem; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 0.3rem 0;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  /* ── Toast / notification style ── */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    padding: 0.6rem 1.2rem; border-radius: 50px;
+    font-size: 0.82rem; color: var(--text-primary); z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .main-container { flex-direction: column; height: auto; }
+    .panel-left { border-right: none; border-bottom: 1px solid var(--border); }
+    .panel { padding: 1rem; }
+    .navbar { padding: 0 1rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="#" class="logo"><span class="logo-icon">📒</span>笔记助手</a>
+    <div class="nav-links">
+      <a href="#" class="nav-link active">编辑器</a>
+      <a href="#" class="nav-link">历史记录</a>
+    </div>
+  </div>
+  <div class="nav-right">
+    <button class="btn-icon" id="themeToggle" title="切换主题">🌓</button>
+    <button class="btn-icon" title="设置">⚙️</button>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="main-container">
+
+  <!-- Left Panel: Input -->
+  <div class="panel panel-left">
+
+    <div class="date-display">📅 2026年6月2日 · 星期二</div>
+
+    <div class="editor-wrapper">
+      <div class="editor-label">今日笔记</div>
+      <textarea class="editor" placeholder="在这里写今天的笔记…支持 Markdown &#10;&#10;例如：&#10;# 学习笔记&#10;## React Server Components&#10;- RSC 在服务端渲染..."># React Server Components 学习
+
+## 核心概念
+RSC 是 React 18 引入的新范式，允许组件在**服务端**渲染。
+
+### 关键特性
+- 服务端组件默认，客户端组件需 `"use client"` 声明
+- RSC 不会发送 JS bundle 到客户端
+- 可以与 Client Component 混合使用
+
+### 使用场景
+- 数据获取密集型组件适合 RSC
+- 交互密集型组件用 Client Component
+
+## 与 SSR 的区别
+SSR 是将客户端组件在服务端预渲染为 HTML，RSC 是全新的组件类型。</textarea>
+    </div>
+
+    <div class="section-label">图片附件</div>
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">🖼️</div>
+      <div class="upload-text">拖拽图片到此处，或点击上传</div>
+      <div class="upload-hint">支持 PNG · JPG · WebP — 自动 OCR 识别文字</div>
+    </div>
+    <div class="image-thumbs" id="imageThumbs">
+      <div class="image-thumb" title="rsc-diagram.png">
+        📊<span class="remove">×</span>
+      </div>
+      <div class="image-thumb" title="notes-scan.jpg">
+        📄<span class="remove">×</span>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-primary" id="btnSummarize">✨ AI 总结</button>
+      <button class="btn btn-secondary" id="btnQuiz">❓ 生成题目</button>
+      <button class="btn btn-ghost" id="btnSave">💾 保存</button>
+    </div>
+  </div>
+
+  <!-- Right Panel: AI Results -->
+  <div class="panel panel-right" id="resultPanel">
+
+    <div class="result-header">AI 分析结果</div>
+
+    <!-- Summary Card -->
+    <div class="card card-summary">
+      <h3><span class="icon">📋</span>总结</h3>
+      <p>React Server Components (RSC) 是 React 18 引入的新组件范式。核心思想是<strong>组件默认在服务端运行</strong>，仅在需要客户端交互时通过 <code>"use client"</code> 指令声明。RSC 的关键优势在于零 JS 体积传输，可显著减少客户端 bundle 大小。与 SSR 不同，SSR 是将客户端组件在服务端预渲染，而 RSC 本身就是服务端组件，二者解决的是不同层面的问题。</p>
+    </div>
+
+    <!-- Supplement Card -->
+    <div class="card card-supplement">
+      <h3><span class="icon">💡</span>AI 知识补充</h3>
+      <p>建议在你的笔记中补充以下内容，让知识体系更完整：</p>
+      <ul style="margin-top:0.5rem; padding-left:1.2rem;">
+        <li><strong>Streaming SSR 原理</strong> — React 18 的 Suspense + 流式传输如何提升首屏性能</li>
+        <li><strong>RSC 的数据流限制</strong> — Props 必须可序列化，不能传递函数或事件处理器</li>
+        <li><strong>Next.js App Router</strong> — 默认即为 RSC，layout/page 自动服务端渲染</li>
+        <li><strong>Server Actions</strong> — 配合 RSC 使用的服务端函数，无需手动 API 路由</li>
+      </ul>
+    </div>
+
+    <!-- Quiz Card -->
+    <div class="card card-quiz">
+      <h3><span class="icon">❓</span>课后题目</h3>
+
+      <div class="quiz-item">
+        <div class="quiz-q">1. React Server Components 默认运行在哪里？</div>
+        <div class="quiz-options">
+          <div class="quiz-opt">A. 浏览器客户端</div>
+          <div class="quiz-opt correct">B. Node.js 服务端 ✓</div>
+          <div class="quiz-opt">C. CDN 边缘节点</div>
+          <div class="quiz-opt">D. Web Worker</div>
+        </div>
+        <div class="quiz-answer">✅ 答案：B — RSC 默认在服务端运行，通过 "use client" 可声明客户端组件</div>
+      </div>
+
+      <div class="quiz-item">
+        <div class="quiz-q">2. RSC 和传统 SSR 的核心区别是什么？</div>
+        <div class="quiz-answer">✅ 参考答案：SSR 是将客户端组件在服务端预渲染为 HTML 后发送，组件仍需 JS 水合；RSC 是全新的服务端组件类型，完全不发送 JS bundle，旨在减少客户端代码体积。两者解决的是不同层面问题——SSR 解决首屏渲染，RSC 解决 JS 体积。</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Theme Toggle ──
+  const html = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  themeToggle.addEventListener('click', () => {
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    themeToggle.textContent = next === 'dark' ? '🌙' : '☀️';
+  });
+
+  // ── Toast ──
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // ── Button Interactions (no-op UI feedback) ──
+  document.getElementById('btnSummarize').addEventListener('click', () => showToast('✨ 正在调用 AI 总结...'));
+  document.getElementById('btnQuiz').addEventListener('click', () => showToast('❓ 正在生成题目...'));
+  document.getElementById('btnSave').addEventListener('click', () => showToast('💾 笔记已保存到本地'));
+
+  // ── Upload Zone ──
+  const uploadZone = document.getElementById('uploadZone');
+  uploadZone.addEventListener('click', () => showToast('📎 选择图片文件（演示）'));
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.style.borderColor = 'var(--accent)'; });
+  uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = 'var(--border)'; });
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.style.borderColor = 'var(--border)';
+    showToast('🖼️ 图片已添加（演示）');
+  });
+
+  // ── Remove image thumbs ──
+  document.querySelectorAll('.image-thumb .remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      btn.parentElement.remove();
+      showToast('🗑️ 图片已移除');
+    });
+  });
+</script>
+
+</body>
+</html>

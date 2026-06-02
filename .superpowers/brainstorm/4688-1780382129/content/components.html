@@ -1,0 +1,77 @@
+<h2>React 组件树</h2>
+<p class="subtitle">按页面组织，共享组件抽离</p>
+
+<div style="max-width: 800px; margin: 0 auto;">
+
+<!-- Editor Page -->
+<div class="mockup" style="margin-bottom: 1rem;">
+  <div class="mockup-header">📝 EditorPage — 主编辑器页</div>
+  <div class="mockup-body" style="font-size: 0.8rem; padding: 1rem;">
+    <div style="background:#6366f1; color:#fff; padding:4px 10px; border-radius:4px; margin-bottom:0.5rem;">EditorPage</div>
+    <div style="display:flex; gap:0.5rem;">
+      <div style="flex:1; border:1px dashed #475569; border-radius:6px; padding:0.6rem;">
+        <div style="font-weight:600; margin-bottom:0.5rem;">NotePanel (左)</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">├ MarkdownEditor</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">├ ImageUploader</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">├ ImagePreview</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">└ ActionButtons</div>
+      </div>
+      <div style="flex:1; border:1px dashed #475569; border-radius:6px; padding:0.6rem;">
+        <div style="font-weight:600; margin-bottom:0.5rem;">ResultPanel (右)</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">├ SummaryCard</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">├ SupplementCard</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">└ QuizCard</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0; padding-left:1.2rem;">└ QuizItem[]</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- History Page -->
+<div class="mockup" style="margin-bottom: 1rem;">
+  <div class="mockup-header">📋 HistoryPage — 历史记录页</div>
+  <div class="mockup-body" style="font-size: 0.8rem; padding: 1rem;">
+    <div style="background:#6366f1; color:#fff; padding:4px 10px; border-radius:4px; margin-bottom:0.5rem;">HistoryPage</div>
+    <div style="display:flex; gap:0.5rem;">
+      <div style="flex:1; border:1px dashed #475569; border-radius:6px; padding:0.6rem;">
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">├ SearchBar</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">└ NoteList</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0; padding-left:1.2rem;">└ NoteCard[] (按日期分组)</div>
+      </div>
+      <div style="flex:1; border:1px dashed #475569; border-radius:6px; padding:0.6rem;">
+        <div style="font-weight:600; margin-bottom:0.5rem;">选中笔记</div>
+        <div style="background:#334155; padding:3px 8px; border-radius:3px; margin:3px 0;">└ NoteDetail (全屏/侧边)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shared -->
+<div class="mockup">
+  <div class="mockup-header">🔧 Shared — 共享组件</div>
+  <div class="mockup-body" style="font-size: 0.8rem; padding: 1rem;">
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <div style="background:#334155; padding:4px 12px; border-radius:4px;">Navbar</div>
+      <div style="background:#334155; padding:4px 12px; border-radius:4px;">SettingsModal</div>
+      <div style="background:#334155; padding:4px 12px; border-radius:4px;">LoadingSpinner</div>
+      <div style="background:#334155; padding:4px 12px; border-radius:4px;">ErrorMessage</div>
+      <div style="background:#334155; padding:4px 12px; border-radius:4px;">EmptyState</div>
+      <div style="background:#334155; padding:4px 12px; border-radius:4px;">ConfirmDialog</div>
+    </div>
+  </div>
+</div>
+
+<!-- Summary -->
+<div style="margin-top:1rem; display:flex; gap:0.8rem;">
+  <div style="flex:1; background:#1e293b; padding:0.8rem; border-radius:8px; text-align:center;">
+    <strong>~15</strong> <span style="color:#94a3b8; font-size:0.8rem;">组件总数</span>
+  </div>
+  <div style="flex:1; background:#1e293b; padding:0.8rem; border-radius:8px; text-align:center;">
+    <strong>2</strong> <span style="color:#94a3b8; font-size:0.8rem;">页面</span>
+  </div>
+  <div style="flex:1; background:#1e293b; padding:0.8rem; border-radius:8px; text-align:center;">
+    <strong>6</strong> <span style="color:#94a3b8; font-size:0.8rem;">共享组件</span>
+  </div>
+</div>
+
+</div>

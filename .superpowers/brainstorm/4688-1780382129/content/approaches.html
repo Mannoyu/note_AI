@@ -1,0 +1,45 @@
+<h2>三种架构方案对比</h2>
+<p class="subtitle">请选择一个方案，我们在此基础上细化设计</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>纯前端 SPA 方案</h3>
+      <p>浏览器直接调用 DeepSeek API + Tesseract.js 本地 OCR</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>✅ 优点</h4><ul><li>零服务端依赖，部署最简单</li><li>Tesseract.js 免费离线 OCR</li></ul></div>
+        <div class="cons"><h4>❌ 缺点</h4><ul><li>API Key 暴露在前端代码中</li><li>Tesseract.js 中文识别一般</li><li>大文件处理性能差</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Next.js 全栈方案 ⭐ 推荐</h3>
+      <p>API Routes 代理 AI/OCR 调用，前端只负责 UI + localStorage</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>✅ 优点</h4><ul><li>API Key 安全保存在服务端</li><li>可接入更精准的 OCR API</li><li>架构清晰，前后端一体</li></ul></div>
+        <div class="cons"><h4>❌ 缺点</h4><ul><li>需要 Node.js 运行环境</li><li>部署稍复杂（Vercel 一键即可）</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>混合 OCR 方案</h3>
+      <p>B 方案 + OCR 双模式（Tesseract.js 离线 + API 在线可切换）</p>
+      <div class="pros-cons">
+        <div class="pros"><h4>✅ 优点</h4><ul><li>离线/在线都能用</li><li>灵活性最高</li></ul></div>
+        <div class="cons"><h4>❌ 缺点</h4><ul><li>实现复杂度高</li><li>维护成本大</li></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr style="margin-top: 1.5rem; opacity: 0.2;">
+
+<h3 style="margin-top: 1rem;">推荐理由 — 方案 B</h3>
+<p>对于个人笔记助手，B 方案在 <strong>安全性</strong> 和 <strong>简洁性</strong> 之间取得了最佳平衡。Next.js API Routes 天然支持，Vercel 部署免费额度足够个人使用。</p>

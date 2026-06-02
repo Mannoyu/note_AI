@@ -1,0 +1,86 @@
+<h2>架构 & 数据流</h2>
+<p class="subtitle">方案 B：Next.js 全栈 — 笔记从输入到 AI 处理的完整流程</p>
+
+<div class="mockup" style="max-width: 860px; margin: 0 auto;">
+  <div class="mockup-header">系统架构总览</div>
+  <div class="mockup-body" style="padding: 1.5rem; font-size: 0.85rem;">
+
+    <!-- User -->
+    <div style="text-align: center; margin-bottom: 0.5rem;">
+      <div style="display:inline-block; background:#6366f1; color:#fff; padding:6px 20px; border-radius:20px; font-weight:600;">👤 用户浏览器</div>
+    </div>
+
+    <!-- Arrows down -->
+    <div style="text-align:center; color:#94a3b8; font-size:1.2rem;">⬇ &nbsp; ⬇ &nbsp; ⬇</div>
+
+    <!-- Three columns -->
+    <div style="display:flex; gap:1rem; margin:0.5rem 0;">
+      <div style="flex:1; background:#1e293b; border-radius:8px; padding:1rem; text-align:center; border:1px solid #334155;">
+        <div style="font-size:1.1rem; margin-bottom:0.5rem;">📝 笔记输入</div>
+        <div class="mock-input" style="width:100%;">文本输入 / 粘贴</div>
+        <div style="margin-top:0.5rem; font-size:0.75rem; color:#94a3b8;">Markdown 编辑区</div>
+      </div>
+      <div style="flex:1; background:#1e293b; border-radius:8px; padding:1rem; text-align:center; border:1px solid #334155;">
+        <div style="font-size:1.1rem; margin-bottom:0.5rem;">🖼️ 图片上传</div>
+        <div class="placeholder" style="height:50px;">拖拽 / 点击上传</div>
+        <div style="margin-top:0.5rem; font-size:0.75rem; color:#94a3b8;">支持 PNG / JPG / WebP</div>
+      </div>
+      <div style="flex:1; background:#1e293b; border-radius:8px; padding:1rem; text-align:center; border:1px solid #334155;">
+        <div style="font-size:1.1rem; margin-bottom:0.5rem;">💾 本地存储</div>
+        <div style="background:#334155; border-radius:4px; padding:6px; font-size:0.75rem; color:#94a3b8;">localStorage / IndexedDB</div>
+        <div style="margin-top:0.5rem; font-size:0.75rem; color:#94a3b8;">笔记历史 & 题目缓存</div>
+      </div>
+    </div>
+
+    <!-- Arrow down -->
+    <div style="text-align:center; color:#94a3b8; font-size:1.2rem; margin:0.3rem 0;">⬇</div>
+
+    <!-- Next.js Server -->
+    <div style="background:#0f172a; border:2px solid #475569; border-radius:10px; padding:1rem; margin:0.5rem 0;">
+      <div style="text-align:center; font-weight:700; font-size:1rem; margin-bottom:0.8rem;">⚡ Next.js 服务端 (API Routes)</div>
+      <div style="display:flex; gap:1rem;">
+        <div style="flex:1; background:#1e293b; border-radius:6px; padding:0.8rem; text-align:center;">
+          <div style="font-weight:600; margin-bottom:0.3rem;">/api/summarize</div>
+          <div style="font-size:0.72rem; color:#94a3b8;">调用 DeepSeek 总结笔记</div>
+        </div>
+        <div style="flex:1; background:#1e293b; border-radius:6px; padding:0.8rem; text-align:center;">
+          <div style="font-weight:600; margin-bottom:0.3rem;">/api/quiz</div>
+          <div style="font-size:0.72rem; color:#94a3b8;">调用 DeepSeek 生成题目</div>
+        </div>
+        <div style="flex:1; background:#1e293b; border-radius:6px; padding:0.8rem; text-align:center;">
+          <div style="font-weight:600; margin-bottom:0.3rem;">/api/ocr</div>
+          <div style="font-size:0.72rem; color:#94a3b8;">OCR 识别图片文字</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arrow down -->
+    <div style="text-align:center; color:#94a3b8; font-size:1.2rem; margin:0.3rem 0;">⬇</div>
+
+    <!-- External APIs -->
+    <div style="display:flex; gap:1rem;">
+      <div style="flex:1; background:#1e293b; border:1px dashed #6366f1; border-radius:8px; padding:0.8rem; text-align:center;">
+        <div style="font-weight:600;">🤖 DeepSeek API</div>
+        <div style="font-size:0.72rem; color:#94a3b8;">文本总结 / 补充 / 生成题目</div>
+      </div>
+      <div style="flex:1; background:#1e293b; border:1px dashed #f59e0b; border-radius:8px; padding:0.8rem; text-align:center;">
+        <div style="font-weight:600;">🔍 OCR 服务</div>
+        <div style="font-size:0.72rem; color:#94a3b8;">图片文字提取</div>
+      </div>
+    </div>
+
+    <!-- Result back -->
+    <div style="text-align:center; color:#94a3b8; font-size:1rem; margin:0.5rem 0;">🔄 AI 结果返回前端 → 渲染展示</div>
+
+  </div>
+</div>
+
+<div style="margin-top:1rem; padding:0.8rem 1rem; background:#1e293b; border-radius:8px;">
+  <strong>🔑 核心数据流：</strong>
+  <ol style="font-size:0.85rem; color:#cbd5e1; margin:0.5rem 0 0;">
+    <li>用户输入笔记文本 / 上传图片 → 前端</li>
+    <li>图片 → API Route (/api/ocr) → OCR 服务 → 提取文字返回</li>
+    <li>完整文本 → API Route → DeepSeek → 总结 + 补充 + 题目</li>
+    <li>结果渲染展示 → 用户确认后存入 localStorage</li>
+  </ol>
+</div>

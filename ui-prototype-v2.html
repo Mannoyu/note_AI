@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>笔记助手 — NoteAssistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --bg-panel: #0f0f12;
+    --bg-card: #141418;
+    --bg-input: #0c0c10;
+    --border: #222228;
+    --border-active: #00e676;
+    --text: #e0e0e0;
+    --text-dim: #888;
+    --text-muted: #555;
+    --neon: #00e676;
+    --neon-glow: 0 0 20px rgba(0, 230, 118, 0.15);
+    --neon-glow-strong: 0 0 40px rgba(0, 230, 118, 0.3);
+    --neon-soft: rgba(0, 230, 118, 0.06);
+    --cyan: #00e5ff;
+    --cyan-glow: 0 0 20px rgba(0, 229, 255, 0.12);
+    --purple: #b388ff;
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+    --font-mono: 'Source Code Pro', 'Consolas', monospace;
+    --transition: 0.2s ease;
+  }
+
+  [data-theme="light"] {
+    --bg: #f8f8fa;
+    --bg-panel: #fdfdfd;
+    --bg-card: #ffffff;
+    --bg-input: #fafafa;
+    --border: #e0e0e0;
+    --border-active: #1b5e20;
+    --text: #1a1a1a;
+    --text-dim: #666;
+    --text-muted: #999;
+    --neon: #1b5e20;
+    --neon-glow: 0 0 0 rgba(0,0,0,0.08);
+    --neon-glow-strong: 0 4px 0 rgba(0,0,0,0.1);
+    --neon-soft: rgba(27, 94, 32, 0.04);
+    --cyan: #006064;
+    --cyan-glow: 0 0 0 rgba(0,0,0,0.06);
+    --purple: #6a1b9a;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { font-size: 15px; }
+  body {
+    font-family: var(--font-display);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+  }
+
+  body::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    opacity: 0.03;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+  }
+  [data-theme="light"] body::after { opacity: 0; }
+
+  /* SVG icon base */
+  .ico { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ico-sm { width: 15px; height: 15px; }
+  .ico-lg { width: 22px; height: 22px; }
+  .ico-xl { width: 32px; height: 32px; }
+
+  /* ── Navbar ── */
+  .navbar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 52px; padding: 0 1.5rem;
+    background: var(--bg-panel); border-bottom: 2px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-left { display: flex; align-items: center; gap: 2rem; }
+  .logo {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-weight: 700; font-size: 1rem; letter-spacing: 0.02em;
+    color: var(--text); text-decoration: none;
+  }
+  .logo .ico { color: var(--neon); }
+  .nav-links { display: flex; gap: 0; }
+  .nav-link {
+    padding: 0.4rem 1rem; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.03em;
+    color: var(--text-dim); text-decoration: none; transition: var(--transition);
+    border-bottom: 2px solid transparent; margin-bottom: -2px;
+  }
+  .nav-link:hover { color: var(--text); }
+  .nav-link.active { color: var(--neon); border-bottom-color: var(--neon); }
+  .nav-right { display: flex; align-items: center; gap: 0.35rem; }
+  .btn-icon {
+    width: 34px; height: 34px; border: 2px solid var(--border); background: transparent;
+    color: var(--text-dim); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition);
+  }
+  .btn-icon:hover { color: var(--neon); border-color: var(--border-active); background: var(--neon-soft); }
+
+  /* ── Layout ── */
+  .main { display: flex; height: calc(100vh - 52px); max-width: 1480px; margin: 0 auto; }
+  .panel { flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
+  .panel-left { border-right: 2px solid var(--border); }
+  .panel-right { background: var(--bg); }
+
+  /* ── Date ── */
+  .date {
+    font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500;
+    color: var(--neon); letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 0.2rem 0; border-bottom: 1px solid var(--neon-soft);
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+  .date .ico { color: var(--neon); }
+
+  /* ── Editor ── */
+  .editor-label {
+    font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
+    color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;
+  }
+  .editor-label .ico { color: var(--text-muted); }
+  .editor {
+    flex: 1; min-height: 240px; padding: 0.9rem;
+    background: var(--bg-input); border: 2px solid var(--border);
+    resize: none; font-family: var(--font-mono); font-size: 0.84rem;
+    line-height: 1.75; color: var(--text); outline: none;
+    transition: border-color var(--transition);
+  }
+  .editor:focus { border-color: var(--neon); box-shadow: inset 0 0 30px var(--neon-soft); }
+  .editor::placeholder { color: var(--text-muted); }
+
+  /* ── Upload ── */
+  .upload {
+    border: 2px dashed var(--border); padding: 1.2rem;
+    text-align: center; cursor: pointer; transition: var(--transition);
+    background: var(--bg-input); position: relative;
+  }
+  .upload:hover { border-color: var(--neon); background: var(--neon-soft); }
+  .upload .ico-xl { color: var(--text-muted); margin-bottom: 0.3rem; transition: color var(--transition); }
+  .upload:hover .ico-xl { color: var(--neon); }
+  .upload-text { font-size: 0.82rem; color: var(--text-dim); font-weight: 500; }
+  .upload-hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem; font-family: var(--font-mono); }
+  .thumbs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .thumb {
+    width: 60px; height: 60px; border: 2px solid var(--border);
+    background: var(--bg-card); display: flex; align-items: center; justify-content: center;
+    position: relative; color: var(--text-dim);
+  }
+  .thumb .ico { color: var(--text-muted); }
+  .thumb .del {
+    position: absolute; top: 0; right: 0; width: 20px; height: 20px;
+    background: var(--bg); border: none; border-left: 1px solid var(--border);
+    border-bottom: 1px solid var(--border); color: var(--text-dim);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .thumb:hover .del { opacity: 1; }
+  .thumb .del:hover { background: #ff1744; color: #fff; border-color: #ff1744; }
+  .thumb .del .ico { color: inherit; }
+
+  /* ── Buttons ── */
+  .actions { display: flex; gap: 0; }
+  .btn {
+    flex: 1; padding: 0.65rem 1rem; font-size: 0.8rem; font-weight: 700;
+    cursor: pointer; transition: var(--transition); border: 2px solid var(--border);
+    font-family: var(--font-display); letter-spacing: 0.04em; text-align: center;
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+    text-transform: uppercase;
+  }
+  .btn .ico { transition: transform var(--transition); }
+  .btn-primary {
+    background: var(--neon); color: #000; border-color: var(--neon);
+    font-weight: 700;
+  }
+  .btn-primary:hover { box-shadow: var(--neon-glow-strong); transform: translateY(-1px); }
+  .btn-primary:hover .ico { transform: rotate(15deg); }
+  .btn-secondary { background: transparent; color: var(--text); }
+  .btn-secondary:hover { border-color: var(--text); background: var(--bg-card); }
+  .btn-ghost { background: transparent; color: var(--text-dim); border-color: transparent; }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-ghost:hover .ico { transform: translateY(2px); }
+
+  /* ── Result Cards ── */
+  .result-label {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+    color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .result-label::after { content: ''; flex: 1; height: 2px; background: var(--border); }
+
+  .card {
+    background: var(--bg-card); border: 2px solid var(--border);
+    padding: 1.2rem; transition: var(--transition); position: relative;
+  }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+  .card-summary::before { background: var(--neon); }
+  .card-supplement::before { background: var(--cyan); }
+  .card-quiz::before { background: var(--purple); }
+
+  .card:hover { border-color: var(--border-active); }
+  .card h3 {
+    font-size: 0.9rem; font-weight: 700; letter-spacing: 0.02em;
+    margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;
+    text-transform: uppercase; font-family: var(--font-display);
+  }
+  .card-summary h3 { color: var(--neon); }
+  .card-supplement h3 { color: var(--cyan); }
+  .card-quiz h3 { color: var(--purple); }
+  .card h3 .ico { stroke-width: 2.5; }
+
+  .card p, .card li { font-size: 0.83rem; color: var(--text-dim); line-height: 1.7; }
+  .card code {
+    background: var(--bg-input); padding: 0.1em 0.4em; font-family: var(--font-mono);
+    font-size: 0.82em; color: var(--neon); border: 1px solid var(--border);
+  }
+
+  /* Quiz */
+  .quiz-item {
+    padding: 0.7rem 0; border-top: 1px solid var(--border);
+  }
+  .quiz-item:first-child { border-top: none; padding-top: 0; }
+  .quiz-q {
+    font-weight: 700; color: var(--text); font-size: 0.85rem; margin-bottom: 0.35rem;
+    font-family: var(--font-display);
+  }
+  .quiz-opts { display: flex; flex-direction: column; gap: 0.15rem; }
+  .quiz-opt {
+    font-size: 0.8rem; color: var(--text-dim); padding: 0.2rem 0.5rem;
+    font-family: var(--font-mono); transition: var(--transition);
+  }
+  .quiz-opt.correct { color: var(--neon); font-weight: 600; }
+  .quiz-answer {
+    margin-top: 0.3rem; font-size: 0.78rem; color: var(--neon);
+    font-weight: 600; padding: 0.3rem 0.5rem; background: var(--neon-soft);
+    display: inline-block; font-family: var(--font-mono);
+  }
+
+  /* Empty */
+  .empty {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; gap: 0.5rem; color: var(--text-muted);
+  }
+  .empty-icon { font-size: 2.8rem; opacity: 0.3; }
+  .empty-title { font-size: 1rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .empty-desc { font-size: 0.8rem; max-width: 280px; font-family: var(--font-mono); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: var(--bg-card); border: 2px solid var(--border);
+    padding: 0.5rem 1.2rem; font-size: 0.8rem; color: var(--text);
+    z-index: 200; font-weight: 600; letter-spacing: 0.04em;
+    font-family: var(--font-mono); text-transform: uppercase;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s, border-color 0.25s;
+  }
+  .toast.show { opacity: 1; border-color: var(--neon); }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  @media (max-width: 768px) {
+    .main { flex-direction: column; height: auto; }
+    .panel-left { border-right: none; border-bottom: 2px solid var(--border); }
+    .panel { padding: 1rem; }
+    .navbar { padding: 0 0.8rem; }
+    .nav-links { display: none; }
+    .actions { flex-wrap: wrap; }
+    .btn { flex: 1 1 auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ SVG Sprite ═══ -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Logo: open book / notebook -->
+    <g id="ico-logo">
+      <path d="M4 19.5V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v15.5"/>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+      <path d="M20 17v3.5"/>
+      <line x1="8" y1="7" x2="14" y2="7"/>
+      <line x1="8" y1="10" x2="14" y2="10"/>
+      <line x1="8" y1="13" x2="11" y2="13"/>
+    </g>
+    <!-- Sun -->
+    <g id="ico-sun">
+      <circle cx="12" cy="12" r="5"/>
+      <line x1="12" y1="1" x2="12" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/>
+      <line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+    </g>
+    <!-- Moon -->
+    <g id="ico-moon">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </g>
+    <!-- Settings / Gear -->
+    <g id="ico-settings">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </g>
+    <!-- Upload -->
+    <g id="ico-upload">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </g>
+    <!-- Plus -->
+    <g id="ico-plus">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </g>
+    <!-- File Image -->
+    <g id="ico-file-image">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <circle cx="9.5" cy="13.5" r="1.5"/>
+      <polyline points="21 15 16 10 5 21"/>
+    </g>
+    <!-- File Text -->
+    <g id="ico-file-text">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="16" y1="13" x2="8" y2="13"/>
+      <line x1="16" y1="17" x2="8" y2="17"/>
+      <line x1="10" y1="9" x2="8" y2="9"/>
+    </g>
+    <!-- Close / X -->
+    <g id="ico-x">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </g>
+    <!-- Calendar/Date -->
+    <g id="ico-calendar">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+      <rect x="7" y="13" width="3" height="3" rx="0.5"/>
+      <rect x="14" y="13" width="3" height="3" rx="0.5"/>
+    </g>
+    <!-- Edit / Pen -->
+    <g id="ico-edit">
+      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+    </g>
+    <!-- Image / Picture -->
+    <g id="ico-image">
+      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+      <circle cx="8.5" cy="8.5" r="1.5"/>
+      <polyline points="21 15 16 10 5 21"/>
+    </g>
+    <!-- Sparkle / AI -->
+    <g id="ico-sparkle">
+      <polygon points="12 2 13.5 9 14 12 17 12.5 14 13 13.5 16 12 20 10.5 16 10 13 7 12.5 10 12 10.5 9 12 2"/>
+    </g>
+    <!-- Quiz / List-checks -->
+    <g id="ico-quiz">
+      <line x1="8" y1="6" x2="21" y2="6"/>
+      <line x1="8" y1="12" x2="21" y2="12"/>
+      <line x1="8" y1="18" x2="21" y2="18"/>
+      <polyline points="3 6 4.5 7.5 7 4.5"/>
+      <polyline points="3 12 4.5 13.5 7 10.5"/>
+      <polyline points="3 18 4.5 19.5 7 16.5"/>
+    </g>
+    <!-- Download / Save -->
+    <g id="ico-save">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/>
+      <line x1="12" y1="15" x2="12" y2="3"/>
+    </g>
+    <!-- Summary / Clipboard -->
+    <g id="ico-summary">
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+      <line x1="9" y1="12" x2="15" y2="12"/>
+      <line x1="9" y1="16" x2="13" y2="16"/>
+      <polyline points="13 7 11 9 9 7"/>
+    </g>
+    <!-- Supplement / Lightbulb -->
+    <g id="ico-supplement">
+      <path d="M9 18h6"/>
+      <path d="M10 22h4"/>
+      <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/>
+    </g>
+    <!-- Question / Help -->
+    <g id="ico-help">
+      <circle cx="12" cy="12" r="10"/>
+      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- ═══ Navbar ═══ -->
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="#" class="logo">
+      <svg class="ico ico-lg"><use href="#ico-logo"/></svg>
+      NOTES_AI
+    </a>
+    <div class="nav-links">
+      <a href="#" class="nav-link active">EDITOR</a>
+      <a href="#" class="nav-link">HISTORY</a>
+    </div>
+  </div>
+  <div class="nav-right">
+    <button class="btn-icon" id="themeToggle" title="Toggle theme">
+      <svg class="ico" id="ico-theme"><use href="#ico-moon"/></svg>
+    </button>
+    <button class="btn-icon" title="Settings">
+      <svg class="ico"><use href="#ico-settings"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══ Main Content ═══ -->
+<div class="main">
+
+  <!-- LEFT -->
+  <div class="panel panel-left">
+    <div class="date">
+      <svg class="ico ico-sm"><use href="#ico-calendar"/></svg>
+      2026.06.02 _ TUESDAY
+    </div>
+
+    <div class="editor-label">
+      <svg class="ico ico-sm"><use href="#ico-edit"/></svg>
+      INPUT
+    </div>
+    <textarea class="editor" placeholder="> 开始记录今天的笔记...&#10;&#10;## 支持 Markdown 语法&#10;- 列表项&#10;- **加粗**&#10;&#10;`代码片段`"># React Server Components 学习笔记
+
+## 核心概念
+RSC 是 React 18 引入的新范式，允许组件在**服务端**渲染，不发送 JS bundle。
+
+### 关键特性
+- 服务端组件默认，客户端需 `"use client"` 声明
+- RSC 零 JS 体积传输
+- 可与 Client Component 混用
+
+### 使用场景
+| 场景 | 推荐 |
+|------|------|
+| 数据获取 | RSC |
+| 用户交互 | Client |
+| 静态内容 | RSC |
+
+## RSC vs SSR
+**SSR** = 客户端组件在服务端预渲染 HTML
+**RSC** = 全新的服务端组件类型，本质上不同。</textarea>
+
+    <div class="editor-label">
+      <svg class="ico ico-sm"><use href="#ico-image"/></svg>
+      ATTACHMENTS
+    </div>
+    <div class="upload" id="uploadZone">
+      <svg class="ico ico-xl"><use href="#ico-upload"/></svg>
+      <div class="upload-text">DROP FILES HERE OR CLICK</div>
+      <div class="upload-hint">PNG / JPG / WebP → OCR</div>
+    </div>
+    <div class="thumbs" id="thumbs">
+      <div class="thumb">
+        <svg class="ico ico-lg"><use href="#ico-file-image"/></svg>
+        <button class="del"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button>
+      </div>
+      <div class="thumb">
+        <svg class="ico ico-lg"><use href="#ico-file-text"/></svg>
+        <button class="del"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnAI">
+        <svg class="ico"><use href="#ico-sparkle"/></svg>
+        AI SUMMARIZE
+      </button>
+      <button class="btn btn-secondary" id="btnQuiz">
+        <svg class="ico"><use href="#ico-quiz"/></svg>
+        QUIZ
+      </button>
+      <button class="btn btn-ghost" id="btnSave">
+        <svg class="ico"><use href="#ico-save"/></svg>
+        SAVE
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel panel-right">
+    <div class="result-label">:: ANALYSIS ::</div>
+
+    <div class="card card-summary">
+      <h3><svg class="ico"><use href="#ico-summary"/></svg> SUMMARY</h3>
+      <p>React Server Components (RSC) 是 React 18 引入的<strong>服务端组件范式</strong>。默认在服务端运行，客户端组件需通过 <code>"use client"</code> 显式声明。核心优势：<strong>零 JS 体积</strong>传输至客户端，大幅减少 bundle 尺寸。与 SSR 的本质区别：SSR 预渲染客户端组件，RSC 是全新的服务端组件类型。</p>
+    </div>
+
+    <div class="card card-supplement">
+      <h3><svg class="ico"><use href="#ico-supplement"/></svg> SUPPLEMENT</h3>
+      <p>建议补充以下内容完善知识体系：</p>
+      <ul style="margin-top:0.5rem; padding-left:1.2rem; font-size:0.83rem; color:var(--text-dim);">
+        <li><strong>Streaming SSR</strong> — React 18 Suspense + 流式传输优化首屏</li>
+        <li><strong>Props 序列化限制</strong> — RSC 的 props 必须可序列化，不可传函数/事件</li>
+        <li><strong>Next.js App Router</strong> — 默认 RSC，layout.tsx / page.tsx 自动服务端渲染</li>
+        <li><strong>Server Actions</strong> — 配合 RSC 的服务端函数，无需手写 API 路由</li>
+      </ul>
+    </div>
+
+    <div class="card card-quiz">
+      <h3><svg class="ico"><use href="#ico-help"/></svg> QUIZ (2 ITEMS)</h3>
+
+      <div class="quiz-item">
+        <div class="quiz-q">Q1 — React Server Components 默认运行在？</div>
+        <div class="quiz-opts">
+          <div class="quiz-opt">[A] 浏览器客户端</div>
+          <div class="quiz-opt correct">[B] Node.js 服务端 ✓</div>
+          <div class="quiz-opt">[C] CDN 边缘节点</div>
+          <div class="quiz-opt">[D] Web Worker</div>
+        </div>
+        <div class="quiz-answer">→ B — RSC 默认在服务端运行</div>
+      </div>
+
+      <div class="quiz-item">
+        <div class="quiz-q">Q2 — RSC 与 SSR 的核心区别？</div>
+        <div class="quiz-answer">→ SSR 预渲染的是客户端组件（仍需水合），RSC 是独立服务端组件类型，零 JS 传输。两者解决不同问题：SSR → 首屏速度，RSC → 体积优化。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const html = document.documentElement;
+  const toggle = document.getElementById('themeToggle');
+  const icoTheme = document.getElementById('ico-theme');
+  toggle.addEventListener('click', () => {
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    icoTheme.setAttribute('href', next === 'dark' ? '#ico-moon' : '#ico-sun');
+  });
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  document.getElementById('btnAI').addEventListener('click', () => toast('>>> AI PROCESSING...'));
+  document.getElementById('btnQuiz').addEventListener('click', () => toast('>>> GENERATING QUIZ...'));
+  document.getElementById('btnSave').addEventListener('click', () => toast('>>> SAVED TO LOCAL STORAGE'));
+
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('click', () => toast('>>> SELECT FILE (DEMO)'));
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = 'var(--neon)'; });
+  zone.addEventListener('dragleave', () => { zone.style.borderColor = 'var(--border)'; });
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.style.borderColor = 'var(--border)'; toast('>>> FILE ADDED (DEMO)'); });
+
+  document.querySelectorAll('.thumb .del').forEach(b => {
+    b.addEventListener('click', e => { e.stopPropagation(); b.parentElement.remove(); toast('>>> ATTACHMENT REMOVED'); });
+  });
+</script>
+</body>
+</html>

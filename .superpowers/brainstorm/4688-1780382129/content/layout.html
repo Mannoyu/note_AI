@@ -1,0 +1,63 @@
+<h2>主编辑器布局</h2>
+<p class="subtitle">左右双栏布局 — 左写右看，桌面端最佳体验</p>
+
+<div class="options">
+  <div class="option" data-choice="split" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>左右双栏布局 ⭐ 推荐</h3>
+      <p>桌面端分屏，左边编辑右边看结果；移动端自动上下堆叠</p>
+    </div>
+  </div>
+  <div class="option" data-choice="single" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>单栏 Tab 切换</h3>
+      <p>编辑区和结果区用 Tab 切换，空间更大但需要来回跳</p>
+    </div>
+  </div>
+</div>
+
+<!-- Layout A: Split Panel -->
+<h3 style="margin-top: 1.5rem;">方案 A — 左右双栏预览</h3>
+
+<div style="display:flex; gap:0.5rem; max-width:960px; margin:0 auto;">
+  <!-- Left Panel -->
+  <div style="flex:1; border:1px solid #334155; border-radius:8px; overflow:hidden;">
+    <div style="background:#334155; padding:8px 12px; font-weight:600; font-size:0.8rem;">📝 输入区</div>
+    <div style="padding:0.8rem;">
+      <div class="mock-input" style="width:100%; margin-bottom:0.5rem;">📅 2026-06-02 今日笔记...</div>
+      <div style="background:#1e293b; border-radius:4px; min-height:120px; padding:8px; font-size:0.75rem; color:#94a3b8;">
+        今天学习了 React Server Components<br>
+        - RSC 在服务端渲染<br>
+        - 不需要发送 JS bundle<br>
+        - 可以和 Client Component 混用<br><br>
+        <span style="color:#6366f1;">📎 photo.jpg (OCR: "React RSC 架构图...")</span>
+      </div>
+      <div style="display:flex; gap:0.4rem; margin-top:0.6rem;">
+        <button class="mock-button" style="background:#6366f1;">🤖 AI 总结</button>
+        <button class="mock-button">❓ 生成题目</button>
+        <button class="mock-button">💾 保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div style="flex:1; border:1px solid #334155; border-radius:8px; overflow:hidden;">
+    <div style="background:#334155; padding:8px 12px; font-weight:600; font-size:0.8rem;">✨ AI 结果</div>
+    <div style="padding:0.8rem;">
+      <div style="background:#1e293b; border-radius:4px; padding:8px; margin-bottom:0.5rem; font-size:0.75rem;">
+        <strong style="color:#6366f1;">📋 总结</strong><br>
+        <span style="color:#cbd5e1;">RSC 是 React 18 引入的服务端组件，在服务端渲染后发送 HTML 给客户端，减少 JS 体积...</span>
+      </div>
+      <div style="background:#1e293b; border-radius:4px; padding:8px; margin-bottom:0.5rem; font-size:0.75rem;">
+        <strong style="color:#f59e0b;">💡 AI 补充</strong><br>
+        <span style="color:#cbd5e1;">建议补充：RSC vs SSR 的区别、Streaming SSR 原理、Next.js App Router 中的用法...</span>
+      </div>
+      <div style="background:#1e293b; border-radius:4px; padding:8px; font-size:0.75rem;">
+        <strong style="color:#10b981;">❓ 课后题目</strong><br>
+        <span style="color:#cbd5e1;">1. RSC 和 Client Component 如何区分？<br>2. 什么场景不适合用 RSC？</span>
+      </div>
+    </div>
+  </div>
+</div>

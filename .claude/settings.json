@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash \"C:/Users/123/.claude/plugins/cache/superpowers-dev/superpowers/5.1.0/skills/brainstorming/scripts/start-server.sh\" --project-dir \"c:/Users/123/Desktop/Notebook\")",
+      "Bash(git init *)",
+      "Bash(npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir=false --import-alias=\"@/*\" --no-turbopack)",
+      "Bash(npx create-next-app@latest --help)",
+      "Read(//c/Users/123/Desktop/**)",
+      "Bash(npx create-next-app@latest notebook-temp --typescript --tailwind --eslint --app --src-dir=false --import-alias=\"@/*\" --no-turbopack --yes)",
+      "Bash(cp .gitignore AGENTS.md README.md eslint.config.mjs next-env.d.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json \"c:/Users/123/Desktop/Notebook/\")",
+      "Bash(cp -r app public \"c:/Users/123/Desktop/Notebook/\")"
+    ]
+  }
+}
