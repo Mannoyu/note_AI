@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { IconEdit } from "../icons";
 import LoadingSpinner from "../shared/LoadingSpinner";
 
@@ -18,23 +18,23 @@ export default function MarkdownEditor({
   const [tab, setTab] = useState<Tab>("edit");
 
   return (
-    <div className="flex flex-col flex-1">
-      <div className="flex items-center justify-between mb-1.5">
+    <div className="flex flex-1 flex-col">
+      <div className="mb-1.5 flex items-center justify-between">
         <div className="label-nb flex items-center gap-1.5">
           <IconEdit /> INPUT
         </div>
         <div className="flex border border-border">
-          {(["edit", "preview"] as const).map((t) => (
+          {(["edit", "preview"] as const).map((item) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer transition-colors ${
-                tab === t
+              key={item}
+              onClick={() => setTab(item)}
+              className={`cursor-pointer px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                tab === item
                   ? "bg-neon text-black"
                   : "bg-transparent text-text-muted hover:text-text-primary"
               }`}
             >
-              {t}
+              {item}
             </button>
           ))}
         </div>
@@ -44,8 +44,8 @@ export default function MarkdownEditor({
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 min-h-[240px] p-3.5 bg-input border-2 border-border resize-none font-mono text-sm leading-relaxed text-text-primary outline-none focus:border-neon transition-colors placeholder:text-text-muted"
-          placeholder={"> 开始记录今天的笔记...\n\n## 支持 Markdown 语法\n- 列表项\n- **加粗**\n\n`代码片段`"}
+          className="min-h-[240px] flex-1 resize-none border-2 border-border bg-input p-3.5 font-mono text-sm leading-relaxed text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-neon"
+          placeholder={"> 开始记录今天的笔记...\n\n## 支持 Markdown 语法\n- 列表项目\n- **加粗**\n\n`代码片段`"}
         />
       ) : (
         <Suspense fallback={<LoadingSpinner text="LOADING PREVIEW..." />}>

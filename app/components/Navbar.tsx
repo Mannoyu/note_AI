@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconLogo, IconMoon, IconSun, IconSettings } from "./icons";
+import { toggleStoredTheme } from "@/app/lib/settings";
 
 export default function Navbar({ onOpenSettings }: { onOpenSettings: () => void }) {
   const pathname = usePathname();
@@ -10,13 +11,6 @@ export default function Navbar({ onOpenSettings }: { onOpenSettings: () => void 
     { href: "/", label: "EDITOR" },
     { href: "/history", label: "HISTORY" },
   ];
-
-  function toggleTheme() {
-    const html = document.documentElement;
-    const current = html.getAttribute("data-theme");
-    html.setAttribute("data-theme", current === "dark" ? "light" : "dark");
-    localStorage.setItem("theme", current === "dark" ? "light" : "dark");
-  }
 
   return (
     <nav className="sticky top-0 z-[100] flex items-center justify-between h-[52px] px-6 bg-surface border-b-2 border-border">
@@ -43,7 +37,7 @@ export default function Navbar({ onOpenSettings }: { onOpenSettings: () => void 
       </div>
       <div className="flex items-center gap-1.5">
         <button
-          onClick={toggleTheme}
+          onClick={toggleStoredTheme}
           className="flex items-center justify-center w-[34px] h-[34px] border-2 border-border bg-transparent text-text-dim hover:text-neon hover:border-neon transition-colors cursor-pointer"
           title="Toggle theme"
         >

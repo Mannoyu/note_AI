@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ── CSS Custom Properties ── */
+/* Theme tokens */
 :root {
   --bg-root: #0a0a0c;
   --bg-surface: #0f0f12;
@@ -16,6 +16,10 @@
   --neon-glow: 0 0 20px rgba(0, 230, 118, 0.15);
   --cyan-accent: #00e5ff;
   --purple-accent: #b388ff;
+  --font-display-stack: var(--font-display, "Segoe UI"), "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono-stack: var(--font-mono, "Cascadia Code"), "SFMono-Regular", Consolas, monospace;
+  --scanline-opacity: 0.03;
+  --focus-ring: 0 0 0 2px var(--neon-soft);
 }
 
 [data-theme="light"] {
@@ -32,9 +36,10 @@
   --neon-soft: rgba(27, 94, 32, 0.04);
   --cyan-accent: #006064;
   --purple-accent: #6a1b9a;
+  --scanline-opacity: 0;
 }
 
-/* ── Tailwind v4 Theme Extension ── */
+/* Tailwind theme bindings */
 @theme inline {
   --color-root: var(--bg-root);
   --color-surface: var(--bg-surface);
@@ -48,84 +53,216 @@
   --color-neon: var(--neon);
   --color-cyan-accent: var(--cyan-accent);
   --color-purple-accent: var(--purple-accent);
-  --font-display: var(--font-display), system-ui, sans-serif;
-  --font-mono: var(--font-mono), 'Consolas', monospace;
+  --font-display: var(--font-display-stack);
+  --font-mono: var(--font-mono-stack);
 }
 
-/* ── Dark Mode Variant ── */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ── Base Styles ── */
+/* Global base styles */
 @layer base {
-  * { box-sizing: border-box; }
-  html { font-size: 15px; }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    border-color: var(--border-color);
+    scrollbar-color: var(--border-color) var(--bg-root);
+  }
+
+  html {
+    font-size: 15px;
+    background: var(--bg-root);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  html,
   body {
-    font-family: var(--font-display), system-ui, sans-serif;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    min-width: 320px;
     background: var(--bg-root);
     color: var(--text-primary);
-    min-height: 100vh;
+    font-family: var(--font-display-stack);
     line-height: 1.5;
     letter-spacing: 0.01em;
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
-  /* Scanline overlay in dark mode */
+
   body::after {
-    content: '';
-    position: fixed; inset: 0; pointer-events: none; z-index: 9999;
-    opacity: 0.03;
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: var(--scanline-opacity);
     background: repeating-linear-gradient(
-      0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.15) 2px,
+      rgba(0, 0, 0, 0.15) 4px
     );
   }
-  [data-theme="light"] body::after { opacity: 0; }
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-track { background: var(--bg-root); }
-  ::-webkit-scrollbar-thumb { background: var(--border-color); }
-  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--bg-root);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    color: inherit;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  ::selection {
+    background: var(--neon-soft);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
-/* ── Reusable Component Classes ── */
+/* Reusable shared surface classes */
 @layer components {
-  /* Card */
   .card-nb {
-    background: var(--bg-elevated);
-    border: 2px solid var(--border-color);
-    padding: 1.2rem;
     position: relative;
+    padding: 1.2rem;
+    border: 2px solid var(--border-color);
+    background: var(--bg-elevated);
     transition: border-color 0.2s ease;
   }
-  .card-nb:hover { border-color: var(--neon); }
+
+  .card-nb:hover {
+    border-color: var(--neon);
+  }
+
   .card-nb::before {
-    content: '';
-    position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
   }
 
-  /* Card accent colors (set via inline style or Tailwind utilities on the before element) */
-  .card-summary::before { background: var(--neon); }
-  .card-supplement::before { background: var(--cyan-accent); }
-  .card-quiz::before { background: var(--purple-accent); }
+  .card-summary::before {
+    background: var(--neon);
+  }
 
-  /* Button base */
+  .card-supplement::before {
+    background: var(--cyan-accent);
+  }
+
+  .card-quiz::before {
+    background: var(--purple-accent);
+  }
+
   .btn-nb {
-    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-    padding: 0.65rem 1rem; font-size: 0.8rem; font-weight: 700;
-    font-family: var(--font-display), system-ui, sans-serif;
-    letter-spacing: 0.04em; text-transform: uppercase;
-    border: 2px solid var(--border-color); cursor: pointer;
-    transition: all 0.2s ease; background: transparent; color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.65rem 1rem;
+    border: 2px solid var(--border-color);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-family: var(--font-display-stack);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
   }
-  .btn-nb:hover { border-color: var(--text-primary); background: var(--bg-elevated); }
-  .btn-nb-primary {
-    background: var(--neon); color: #000; border-color: var(--neon); font-weight: 700;
-  }
-  .btn-nb-primary:hover { box-shadow: var(--neon-glow); transform: translateY(-1px); }
-  .btn-nb-ghost { border-color: transparent; color: var(--text-dim); }
-  .btn-nb-ghost:hover { color: var(--text-primary); background: var(--bg-elevated); border-color: transparent; }
 
-  /* Monospace label */
+  .btn-nb:hover {
+    border-color: var(--text-primary);
+    background: var(--bg-elevated);
+  }
+
+  .btn-nb-primary {
+    border-color: var(--neon);
+    background: var(--neon);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .btn-nb-primary:hover {
+    box-shadow: var(--neon-glow);
+    transform: translateY(-1px);
+  }
+
+  .btn-nb-ghost {
+    border-color: transparent;
+    color: var(--text-dim);
+  }
+
+  .btn-nb-ghost:hover {
+    border-color: transparent;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
   .label-nb {
-    font-family: var(--font-mono), 'Consolas', monospace;
-    font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
-    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--font-mono-stack);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
 }

@@ -3,7 +3,7 @@
 import MarkdownEditor from "./MarkdownEditor";
 import ImageUploader from "./ImageUploader";
 import ActionButtons from "./ActionButtons";
-import { IconCalendar } from "../icons";
+import { IconCalendar, IconClock, IconEdit } from "../icons";
 import { ImageItem, AIMode } from "@/app/lib/types";
 
 export default function NotePanel({
@@ -16,7 +16,14 @@ export default function NotePanel({
   onSummarize,
   onQuiz,
   onSave,
+  onStartFresh,
+  canStartFresh = false,
   ocrBusy,
+  workspaceLabel,
+  workspaceTitle,
+  workspaceDetail,
+  statusMessage,
+  statusTone = "muted",
 }: {
   content: string;
   onContentChange: (v: string) => void;
@@ -27,9 +34,17 @@ export default function NotePanel({
   onSummarize: () => void;
   onQuiz: () => void;
   onSave: () => void;
+  onStartFresh: () => void;
+  canStartFresh?: boolean;
   ocrBusy?: Set<string>;
+  workspaceLabel: string;
+  workspaceTitle: string;
+  workspaceDetail: string;
+  statusMessage?: string;
+  statusTone?: "muted" | "success" | "warning";
 }) {
   const today = new Date();
+  const hasPendingOcr = (ocrBusy?.size ?? 0) > 0;
   const dateStr = today
     .toISOString()
     .slice(0, 10)
@@ -42,11 +57,45 @@ export default function NotePanel({
         <IconCalendar /> {dateStr}
       </div>
 
+      <div className="border-2 border-border bg-input px-4 py-3">
+        <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-text-muted">
+          <IconEdit size={13} />
+          {workspaceLabel}
+        </div>
+        <div className="break-words text-sm font-semibold text-text-primary">{workspaceTitle}</div>
+        <div className="mt-1 flex items-center gap-1.5 font-mono text-xs text-text-dim">
+          <IconClock size={13} />
+          {workspaceDetail}
+        </div>
+      </div>
+
+      {statusMessage && (
+        <div
+          className={`border-l-2 pl-3 font-mono text-[11px] uppercase tracking-wider ${
+            statusTone === "success"
+              ? "border-neon text-neon"
+              : statusTone === "warning"
+                ? "border-[#f59e0b] text-[#f59e0b]"
+                : "border-border text-text-muted"
+          }`}
+        >
+          {statusMessage}
+        </div>
+      )}
+
       <MarkdownEditor value={content} onChange={onContentChange} />
 
       <ImageUploader images={images} onAdd={onAddImage} onRemove={onRemoveImage} ocrBusy={ocrBusy} />
 
-      <ActionButtons mode={mode} onSummarize={onSummarize} onQuiz={onQuiz} onSave={onSave} />
+      <ActionButtons
+        mode={mode}
+        hasPendingOcr={hasPendingOcr}
+        onSummarize={onSummarize}
+        onQuiz={onQuiz}
+        onSave={onSave}
+        onStartFresh={onStartFresh}
+        canStartFresh={canStartFresh}
+      />
     </div>
   );
 }

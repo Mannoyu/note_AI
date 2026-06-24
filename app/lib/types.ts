@@ -7,6 +7,8 @@ export interface ImageItem {
   dataUrl: string;
 }
 
+export type OcrProvider = "baidu" | "tencent";
+
 export interface QuizItem {
   id: string;
   type: "choice" | "qa";
@@ -27,9 +29,46 @@ export interface Note {
   updatedAt: number;
 }
 
+export interface OcrRequestBody {
+  imageBase64?: string;
+  ocrProvider?: OcrProvider;
+  ocrApiKey?: string;
+  ocrSecretKey?: string;
+}
+
+export interface OcrResponseBody {
+  text: string;
+}
+
+export interface SummarizeImageInput {
+  name: string;
+  ocrText: string;
+}
+
+export interface SummarizeRequestBody {
+  content?: string;
+  images?: SummarizeImageInput[];
+  deepseekApiKey?: string;
+}
+
+export interface SummarizeResponseBody {
+  summary: string;
+  supplement: string;
+}
+
+export interface QuizRequestBody {
+  content?: string;
+  summary?: string;
+  deepseekApiKey?: string;
+}
+
+export interface QuizResponseBody {
+  quiz: QuizItem[];
+}
+
 export interface Settings {
   deepseekApiKey: string;
-  ocrProvider: "baidu" | "tencent";
+  ocrProvider: OcrProvider;
   ocrApiKey: string;
   ocrSecretKey: string;
   theme: "dark" | "light";

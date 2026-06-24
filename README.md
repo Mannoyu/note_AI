@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NotesAI
 
-## Getting Started
+NotesAI is a local-first note assistant built with Next.js 16 App Router. It supports Markdown note taking, image OCR, AI summaries, supplement generation, and quiz creation, while storing note history in the browser with `IndexedDB`.
 
-First, run the development server:
+## Features
+
+- Markdown editing with preview
+- Image upload with OCR text extraction
+- AI summary and supplement generation
+- AI quiz generation from note content
+- Local theme and API settings persistence
+- Note history browsing, searching, and deletion
+
+## Developer Docs
+
+- [Developer Onboarding](./docs/developer-onboarding.md)
+
+## Stack
+
+- Next.js 16
+- React 19
+- Tailwind CSS 4
+- TypeScript
+- Browser `IndexedDB` and `localStorage`
+
+## Local Development
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Optionally create `.env.local` in the project root:
+
+```bash
+DEEPSEEK_API_KEY=your_deepseek_key
+BAIDU_OCR_API_KEY=your_baidu_ocr_key
+BAIDU_OCR_SECRET_KEY=your_baidu_ocr_secret
+```
+
+These secrets can also be entered in the app settings. When environment variables are absent, the current browser's local settings are used for requests.
+
+3. Start the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+```
 
-## Learn More
+## Data and Settings
 
-To learn more about Next.js, take a look at the following resources:
+- Note content is stored in the current browser's `IndexedDB`.
+- Theme and API settings are stored in `localStorage`.
+- The current OCR route accepts only Baidu OCR requests.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Key Directories
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+app/
+  layout.tsx          Root layout, metadata, theme bootstrap
+  globals.css         Global tokens and shared styles
+  page.tsx            Main editor page
+  history/page.tsx    Note history page
+  api/                AI and OCR route handlers
+  components/         UI components
+  lib/                Storage, settings, server helpers, types
+```
 
-## Deploy on Vercel
+## Maintenance Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- This project uses Next.js 16. Before changing framework conventions, read the relevant docs under `node_modules/next/dist/docs/`.
+- Keep global CSS limited to shared tokens, base resets, and a small set of reusable classes.
+- Avoid reintroducing build-time network dependencies like Google Fonts unless they are vendored locally.

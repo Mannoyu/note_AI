@@ -15,12 +15,16 @@ export default function ResultPanel({
   supplement,
   quiz,
   error,
+  isStale = false,
+  onRetry,
 }: {
   mode: AIMode;
   summary: string;
   supplement: string;
   quiz: QuizItem[];
   error?: string;
+  isStale?: boolean;
+  onRetry?: () => void;
 }) {
   const hasResults = summary || supplement || quiz.length > 0;
   const isLoading = mode === "summarizing" || mode === "quiz";
@@ -32,8 +36,16 @@ export default function ResultPanel({
         <span className="flex-1 h-0.5 bg-border" />
       </div>
 
-      {error && !isLoading && (
-        <ErrorMessage message={error} />
+      {error && !isLoading && <ErrorMessage message={error} onRetry={onRetry} />}
+
+      {isStale && hasResults && !isLoading && !error && (
+        <div className="card-nb border-[#f59e0b] bg-elevated/90">
+          <div className="mb-1 text-sm font-bold text-[#f59e0b]">RESULTS OUT OF DATE</div>
+          <p className="text-sm text-text-dim">
+            The note changed after the last AI run. Regenerate the analysis before relying on these
+            results.
+          </p>
+        </div>
       )}
 
       {isLoading ? (

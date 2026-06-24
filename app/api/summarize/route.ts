@@ -1,105 +1,82 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { SummarizeImageInput, SummarizeResponseBody } from "@/app/lib/types";
+import { resolveDeepSeekApiKey } from "@/app/lib/server-config";
+import { callDeepSeekJson, parseSummarizeResponse } from "@/app/lib/server-deepseek";
+import {
+  handleJsonRoute,
+  isRecord,
+  readJsonObject,
+  readOptionalArray,
+  readOptionalTrimmedString,
+  RouteError,
+} from "@/app/lib/server-route";
 
-const DEEPSEEK_BASE = "https://api.deepseek.com/v1/chat/completions";
+const SUMMARIZE_SYSTEM_PROMPT =
+  "You are a professional Chinese knowledge-management assistant. Reply in Chinese and output valid JSON only.";
 
-export async function POST(req: NextRequest) {
-  try {
-    const { content, images } = await req.json();
+export const POST = handleJsonRoute<SummarizeResponseBody>(
+  async (request) => {
+    const body = await readJsonObject(request);
+    const content = readOptionalTrimmedString(body, "content");
+    const images = parseImages(body);
 
-    const hasContent = content && content.trim().length > 0;
-    const hasImages = images && images.length > 0;
-
-    if (!hasContent && !hasImages) {
-      return NextResponse.json({ error: "请提供笔记内容或图片" }, { status: 400 });
+    if (!content && images.length === 0) {
+      throw new RouteError(400, "Please provide note content or images.");
     }
 
-    const imageText = hasImages
-      ? `\n上传的图片文件：\n${images.map((i: { name: string; ocrText: string }) => `[${i.name}]${i.ocrText ? ` OCR识别：${i.ocrText}` : "（未识别，建议根据文件名推测内容）"}`).join("\n")}`
-      : "";
+    const apiKey = resolveDeepSeekApiKey(readOptionalTrimmedString(body, "deepseekApiKey"));
 
-    const userContent = hasContent ? content : "用户上传了图片，请根据图片文件名和OCR结果分析内容";
+    return callDeepSeekJson({
+      apiKey,
+      systemPrompt: SUMMARIZE_SYSTEM_PROMPT,
+      userPrompt: buildSummarizePrompt(content, images),
+      parse: parseSummarizeResponse,
+    });
+  },
+  { unexpectedErrorMessage: "AI summary failed" }
+);
 
-    const prompt = `你是一名知识管理助手。请分析以下笔记内容，完成两个任务：
+function parseImages(body: Record<string, unknown>): SummarizeImageInput[] {
+  const rawImages = readOptionalArray(body, "images") ?? [];
 
-1. **总结提炼**：用精炼的语言总结核心要点（4-8段）
-2. **知识补充**：基于笔记主题，补充相关的扩展知识、常见误区、或推荐进一步学习的方向
+  return rawImages.map((image, index) => {
+    if (!isRecord(image)) {
+      throw new RouteError(400, `Image payload #${index + 1} is invalid.`);
+    }
 
-请严格按照以下 JSON 格式返回，不要包含 markdown 代码块标记：
-{
-  "summary": "总结内容...",
-  "supplement": "补充内容..."
+    const name = readOptionalTrimmedString(image, "name");
+
+    if (!name) {
+      throw new RouteError(400, `Image payload #${index + 1} is missing a file name.`);
+    }
+
+    return {
+      name,
+      ocrText: readOptionalTrimmedString(image, "ocrText") ?? "",
+    };
+  });
 }
 
-笔记内容：
+function buildSummarizePrompt(content: string | undefined, images: SummarizeImageInput[]): string {
+  const imageText =
+    images.length > 0
+      ? `\nUploaded image context:\n${images
+          .map((image) =>
+            `[${image.name}]${image.ocrText ? ` OCR text: ${image.ocrText}` : " No OCR text available."}`
+          )
+          .join("\n")}`
+      : "";
+  const userContent = content ?? "The user uploaded images. Infer the note context from file names and OCR text.";
+
+  return `Analyze the following note and complete both tasks:
+1. Summarize the key points in 5 to 8 concise bullets.
+2. Add relevant supplementary knowledge, common mistakes, or suggested next-study directions.
+
+Return JSON only with this format:
+{
+  "summary": "Summary text...",
+  "supplement": "Supplement text..."
+}
+
+Note content:
 ${userContent}${imageText}`;
-
-    const apiKey = process.env.DEEPSEEK_API_KEY || process.env.NEXT_PUBLIC_DEEPSEEK_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({ error: "DeepSeek API Key 未配置，请在 .env.local 中设置 DEEPSEEK_API_KEY" }, { status: 500 });
-    }
-
-    console.log("[summarize] Calling DeepSeek with key:", apiKey.slice(0, 8) + "***");
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
-
-    let response: Response;
-    try {
-      response = await fetch(DEEPSEEK_BASE, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "deepseek-chat",
-          messages: [
-            { role: "system", content: "你是一个专业的知识管理助手，回复必须使用中文。严格遵守 JSON 输出格式。" },
-            { role: "user", content: prompt },
-          ],
-          temperature: 0.7,
-          max_tokens: 2048,
-        }),
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("[summarize] DeepSeek API error:", response.status, errText);
-      let userMsg = errText;
-      try {
-        const errJson = JSON.parse(errText);
-        userMsg = errJson.error?.message || errText;
-      } catch { }
-      return NextResponse.json({ error: `DeepSeek API (${response.status}): ${userMsg}` }, { status: 500 });
-    }
-
-    const data = await response.json();
-    console.log("[summarize] DeepSeek response received, tokens:", data.usage?.total_tokens);
-
-    const raw = data.choices?.[0]?.message?.content || "";
-
-    // Parse JSON from response (strip possible markdown code fences)
-    const jsonStr = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-    let parsed: { summary?: string; supplement?: string };
-    try {
-      parsed = JSON.parse(jsonStr);
-    } catch {
-      console.error("[summarize] Failed to parse JSON from:", raw);
-      return NextResponse.json({ error: `AI 返回格式异常，原始响应: ${raw.slice(0, 200)}...` }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      summary: parsed.summary || "",
-      supplement: parsed.supplement || "",
-    });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error("[summarize] Unexpected error:", msg);
-    return NextResponse.json({ error: `AI 总结失败: ${msg}` }, { status: 500 });
-  }
 }

@@ -1,129 +1,153 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { applyTheme } from "@/app/lib/settings";
 import { Settings } from "@/app/lib/types";
 import { IconX } from "./icons";
+import useDismissibleLayer from "./shared/useDismissibleLayer";
 
 interface Props {
-  open: boolean;
   settings: Settings;
   onClose: () => void;
-  onSave: (s: Settings) => void;
+  onSave: (settings: Settings) => void;
 }
 
-export default function SettingsModal({ open, settings: initial, onClose, onSave }: Props) {
-  const [form, setForm] = useState<Settings>(initial);
+export default function SettingsModal({ settings: initial, onClose, onSave }: Props) {
+  const normalizedInitial = useMemo<Settings>(
+    () => (initial.ocrProvider === "tencent" ? { ...initial, ocrProvider: "baidu" } : initial),
+    [initial]
+  );
+  const [form, setForm] = useState<Settings>(normalizedInitial);
 
-  useEffect(() => {
-    setForm(initial);
-  }, [initial]);
+  function handleClose() {
+    applyTheme(normalizedInitial.theme);
+    onClose();
+  }
 
-  if (!open) return null;
+  useDismissibleLayer({ onClose: handleClose });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={handleClose}>
       <div
-        className="card-nb max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
+        className="card-nb mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto"
+        onClick={(event) => event.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="font-display font-bold uppercase tracking-wider text-sm">SETTINGS</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-primary transition-colors cursor-pointer bg-transparent border-none p-0">
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="font-display text-sm font-bold tracking-wider text-text-primary">SETTINGS</h2>
+          <button
+            type="button"
+            aria-label="Close settings"
+            className="cursor-pointer border-none bg-transparent p-0 text-text-muted transition-colors hover:text-text-primary"
+            onClick={handleClose}
+          >
             <IconX />
           </button>
         </div>
 
-        {/* DeepSeek API Key */}
         <div className="mb-5">
-          <label className="label-nb block mb-1.5">DeepSeek API Key</label>
+          <label className="label-nb mb-1.5 block">DeepSeek API Key</label>
           <input
             type="password"
             value={form.deepseekApiKey}
-            onChange={(e) => setForm({ ...form, deepseekApiKey: e.target.value })}
-            placeholder="sk-xxxxxxxxxxxxxxxx"
-            className="w-full p-2.5 bg-input border-2 border-border font-mono text-sm text-text-primary outline-none focus:border-neon transition-colors placeholder:text-text-muted"
+            onChange={(event) => setForm({ ...form, deepseekApiKey: event.target.value })}
+            placeholder="Enter DeepSeek API key"
+            className="w-full border-2 border-border bg-input p-2.5 font-mono text-sm text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-neon"
           />
         </div>
 
-        {/* OCR Provider */}
         <div className="mb-5">
-          <label className="label-nb block mb-1.5">OCR Provider</label>
+          <label className="label-nb mb-1.5 block">OCR Provider</label>
           <div className="flex gap-0">
-            {(["baidu", "tencent"] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setForm({ ...form, ocrProvider: p })}
-                className={`flex-1 p-2.5 font-display font-semibold text-xs uppercase tracking-wider cursor-pointer border-2 transition-colors ${
-                  form.ocrProvider === p
-                    ? "bg-neon text-black border-neon"
-                    : "bg-transparent text-text-dim border-border hover:border-text-primary"
-                }`}
-              >
-                {p === "baidu" ? "Baidu OCR" : "Tencent OCR"}
-              </button>
-            ))}
+            {(["baidu", "tencent"] as const).map((provider) => {
+              const disabled = provider === "tencent";
+
+              return (
+                <button
+                  key={provider}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    if (!disabled) {
+                      setForm({ ...form, ocrProvider: provider });
+                    }
+                  }}
+                  className={`flex-1 border-2 p-2.5 font-display text-xs font-semibold tracking-wider transition-colors ${
+                    form.ocrProvider === provider
+                      ? "border-neon bg-neon text-black"
+                      : disabled
+                        ? "cursor-not-allowed border-border bg-transparent text-text-muted opacity-60"
+                        : "cursor-pointer border-border bg-transparent text-text-dim hover:border-text-primary"
+                  }`}
+                >
+                  {provider === "baidu" ? "Baidu OCR" : "Tencent OCR (Unavailable)"}
+                </button>
+              );
+            })}
           </div>
+          <p className="mt-2 text-xs text-text-muted">
+            The server currently accepts only Baidu OCR. Tencent stays visible only to explain legacy
+            settings.
+          </p>
         </div>
 
-        {/* OCR API Key */}
         <div className="mb-5">
-          <label className="label-nb block mb-1.5">OCR API Key</label>
+          <label className="label-nb mb-1.5 block">OCR API Key</label>
           <input
             type="password"
             value={form.ocrApiKey}
-            onChange={(e) => setForm({ ...form, ocrApiKey: e.target.value })}
-            placeholder="Baidu OCR API Key..."
-            className="w-full p-2.5 bg-input border-2 border-border font-mono text-sm text-text-primary outline-none focus:border-neon transition-colors placeholder:text-text-muted"
+            onChange={(event) => setForm({ ...form, ocrApiKey: event.target.value })}
+            placeholder="Enter OCR API key"
+            className="w-full border-2 border-border bg-input p-2.5 font-mono text-sm text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-neon"
           />
         </div>
 
-        {/* OCR Secret Key (Baidu) */}
         <div className="mb-5">
-          <label className="label-nb block mb-1.5">OCR Secret Key</label>
+          <label className="label-nb mb-1.5 block">OCR Secret Key</label>
           <input
             type="password"
             value={form.ocrSecretKey}
-            onChange={(e) => setForm({ ...form, ocrSecretKey: e.target.value })}
-            placeholder="Baidu OCR Secret Key..."
-            className="w-full p-2.5 bg-input border-2 border-border font-mono text-sm text-text-primary outline-none focus:border-neon transition-colors placeholder:text-text-muted"
+            onChange={(event) => setForm({ ...form, ocrSecretKey: event.target.value })}
+            placeholder="Enter OCR secret key"
+            className="w-full border-2 border-border bg-input p-2.5 font-mono text-sm text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-neon"
           />
         </div>
 
-        {/* Theme */}
         <div className="mb-6">
-          <label className="label-nb block mb-1.5">Theme</label>
+          <label className="label-nb mb-1.5 block">Theme</label>
           <div className="flex gap-0">
-            {(["dark", "light"] as const).map((t) => (
+            {(["dark", "light"] as const).map((theme) => (
               <button
-                key={t}
+                key={theme}
+                type="button"
                 onClick={() => {
-                  setForm({ ...form, theme: t });
-                  document.documentElement.setAttribute("data-theme", t);
+                  setForm({ ...form, theme });
+                  applyTheme(theme);
                 }}
-                className={`flex-1 p-2.5 font-display font-semibold text-xs uppercase tracking-wider cursor-pointer border-2 transition-colors ${
-                  form.theme === t
-                    ? "bg-neon text-black border-neon"
-                    : "bg-transparent text-text-dim border-border hover:border-text-primary"
+                className={`flex-1 cursor-pointer border-2 p-2.5 font-display text-xs font-semibold tracking-wider transition-colors ${
+                  form.theme === theme
+                    ? "border-neon bg-neon text-black"
+                    : "border-border bg-transparent text-text-dim hover:border-text-primary"
                 }`}
               >
-                {t}
+                {theme === "dark" ? "Dark" : "Light"}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Actions */}
         <div className="flex gap-3">
-          <button onClick={onClose} className="btn-nb flex-1">CANCEL</button>
+          <button type="button" className="btn-nb flex-1" onClick={handleClose}>
+            Cancel
+          </button>
           <button
+            type="button"
+            className="btn-nb btn-nb-primary flex-1"
             onClick={() => {
-              onSave(form);
+              onSave(form.ocrProvider === "tencent" ? { ...form, ocrProvider: "baidu" } : form);
               onClose();
             }}
-            className="btn-nb btn-nb-primary flex-1"
           >
-            SAVE
+            Save
           </button>
         </div>
       </div>
